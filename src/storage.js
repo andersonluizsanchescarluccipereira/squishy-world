@@ -1,0 +1,5 @@
+function db(){return new Promise((resolve,reject)=>{let r=indexedDB.open('squishy-world',1);r.onupgradeneeded=()=>r.result.createObjectStore('drawings');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function transaction(mode,operation){let d=await db();try{return await new Promise((resolve,reject)=>{let t=d.transaction('drawings',mode),r=operation(t.objectStore('drawings'));t.oncomplete=()=>resolve(r.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}finally{d.close()}}
+export const saveDrawing=(canvas)=>transaction('readwrite',s=>s.put(canvas.toDataURL('image/png'),'custom'));
+export async function loadDrawing(){let data=await transaction('readonly',s=>s.get('custom'));if(!data)return null;let img=new Image();img.src=data;await img.decode();let canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);return canvas}
+export const deleteDrawing=()=>transaction('readwrite',s=>s.delete('custom'));
